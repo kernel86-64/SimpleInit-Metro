@@ -12,7 +12,7 @@
 #include "ExynosCharger.h"
 #endif
 
-const lv_font_t *metro_heading, *metro_glyph;
+const lv_font_t *metro_heading, *metro_title, *metro_caption, *metro_status_font, *metro_glyph;
 
 static const lv_font_t *face(char *file,int size,const lv_font_t *fallback){
 	lv_font_t *font=lv_ft_init_rootfs(file,size,0);
@@ -22,10 +22,14 @@ static const lv_font_t *face(char *file,int size,const lv_font_t *fallback){
 }
 
 void metro_fonts(void){
-	// Preserve the original CJK and symbol fallbacks for untranslated apps.
-	gui_font=face("/etc/metro.ttf",gui_font_size,gui_font);
-	gui_font_small=face("/etc/metro.ttf",gui_font_size_small,gui_font_small);
-	metro_heading=face("/etc/metro.ttf",gui_h>=1000?60:43,gui_font);
+	// Selawik (Microsoft's OFL metrically-compatible Segoe UI family) with
+	// W10M/Metro weight hierarchy; original CJK/symbol fonts remain fallbacks.
+	gui_font=face("/etc/selawk.ttf",gui_font_size,gui_font);
+	gui_font_small=face("/etc/selawk.ttf",gui_font_size_small,gui_font_small);
+	metro_heading=face("/etc/selawkl.ttf",gui_h>=1000?64:46,gui_font);
+	metro_title=face("/etc/selawk.ttf",gui_h>=1000?28:21,gui_font);
+	metro_caption=face("/etc/selawk.ttf",gui_h>=1000?20:15,gui_font_small);
+	metro_status_font=face("/etc/selawksb.ttf",gui_h>=1000?22:15,gui_font_small);
 	metro_glyph=face("/etc/symbols.ttf",gui_h>=1000?64:44,gui_font);
 }
 
@@ -176,7 +180,7 @@ lv_obj_t *metro_status_bar(lv_obj_t *parent){
 	if(!s)return bar;
 	s->percent=-1;
 	s->clock=lv_label_create(bar);
-	lv_obj_set_style_text_font(s->clock,gui_font_small,0);
+	lv_obj_set_style_text_font(s->clock,metro_status_font,0);
 	lv_obj_set_style_text_color(s->clock,lv_color_hex(0xE2F1F4),0);
 	lv_label_set_text(s->clock,"--:--");
 	lv_obj_align(s->clock,LV_ALIGN_RIGHT_MID,-metro_status_height()/2,0);
@@ -202,10 +206,10 @@ void metro_app(lv_obj_t *button,const char *id,const char *title){
 	lv_obj_t *symbol=lv_label_create(button);
 	lv_obj_set_style_text_font(symbol,metro_glyph,0);
 	lv_label_set_text(symbol,apps[i].icon);
-	lv_obj_align(symbol,LV_ALIGN_CENTER,0,-gui_font_small->line_height);
+	lv_obj_align(symbol,LV_ALIGN_CENTER,0,-metro_caption->line_height);
 	lv_obj_t *caption=lv_label_create(button);
 	lv_obj_set_width(caption,lv_pct(92));
-	lv_obj_set_style_text_font(caption,gui_font_small,0);
+	lv_obj_set_style_text_font(caption,metro_caption,0);
 	lv_label_set_text(caption,title);
 	lv_obj_align(caption,LV_ALIGN_BOTTOM_MID,0,-8);
 }

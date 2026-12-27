@@ -55,18 +55,19 @@ static void metro_tile_draw(struct bootmenu_item *bi){
 	bi->title=lv_label_create(btn);
 	lv_label_set_text(bi->title,!windows&&tile->caption?_(tile->caption):bi->cfg.desc);
 	int offset=primary?metro_glyph->line_height+gap*4:wide?gui_font->line_height+gap*4:gap;
-	lv_obj_set_style_text_font(bi->title,wide||gui_w>=700?gui_font:gui_font_small,0);
+	lv_obj_set_style_text_font(bi->title,wide?metro_title:metro_caption,0);
 	lv_label_set_long_mode(bi->title,bm->lm);
 	lv_obj_set_width(bi->title,(wide?lv_obj_get_content_width(bm->page):bm->bw)-offset-2*gap-6);
 	char *source=wide&&bi->cfg.mode==BOOT_EFI?
 		confd_get_string_base(bi->cfg.key,"storage_source",NULL):NULL;
-	int spacing=(gui_font_small->line_height+gap)/2;
+	int spacing=(metro_caption->line_height+gap)/2;
 	lv_obj_align(bi->title,wide?LV_ALIGN_LEFT_MID:LV_ALIGN_BOTTOM_LEFT,offset,wide?(source?-spacing:0):-gap);
 	if(source){
 		lv_obj_t *medium=lv_label_create(btn);
 		lv_label_set_text(medium,source);
-		lv_obj_set_style_text_font(medium,gui_font_small,0);
-		lv_obj_align(medium,LV_ALIGN_LEFT_MID,offset,(gui_font->line_height+gap)/2);
+		lv_obj_set_style_text_font(medium,metro_caption,0);
+		lv_obj_set_style_text_color(medium,lv_color_hex(0xD8E8F8),0);
+		lv_obj_align(medium,LV_ALIGN_LEFT_MID,offset,(metro_title->line_height+gap)/2);
 		free(source);
 	}
 	bi->chk=lv_label_create(btn);
