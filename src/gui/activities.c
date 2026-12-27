@@ -68,7 +68,6 @@ struct gui_register*guiact_register[]={
 	#ifdef ENABLE_LIBTSM
 	&guireg_terminal,
 	#endif
-	&guireg_backlight,
 	&guireg_add_mount,
 	&guireg_vibrator,
 	&guireg_add_mass,
@@ -85,6 +84,7 @@ struct gui_register*guiact_register[]={
 	&guireg_pointer_test,
 	&guireg_screen_test,
 	&guireg_theme_menu,
+	&guireg_backlight,
 	&guireg_benchmark,
 	&guireg_text_edit,
 	&guireg_conf_save,

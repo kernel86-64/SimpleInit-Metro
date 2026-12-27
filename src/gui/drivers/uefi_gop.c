@@ -24,10 +24,12 @@
 #include"version.h"
 #include"compatible.h"
 #include"gui/guidrv.h"
+#include"ExynosBacklight.h"
 #define TAG "uefigop"
 
 static int ww=-1,hh=-1;
 static EFI_GRAPHICS_OUTPUT_PROTOCOL*gop;
+static EXYNOS_BACKLIGHT_PROTOCOL*backlight;
 
 static void uefigop_flush(lv_disp_drv_t*disp_drv,const lv_area_t*area,lv_color_t*color_p){
 	gop->Blt(
@@ -122,6 +124,15 @@ static int uefigop_init(){
 	if(ww<=0||hh<=0)
 		return trlog_error(-1,"invalid uefi graphics mode");
 	tlog_debug("use uefigop resolution %dx%d",ww,hh);
+	static EFI_GUID bl_guid=EXYNOS_BACKLIGHT_PROTOCOL_GUID;
+	if(!EFI_ERROR(gBS->LocateProtocol(&bl_guid,NULL,(VOID**)&backlight))&&backlight){
+		int saved=(int)confd_get_integer("gui.brightness",-1);
+		if(saved>=0&&saved<=100){
+			backlight->SetBrightness(backlight,(UINT8)saved);
+		}
+	}else{
+		backlight=NULL;
+	}
 	return 0;
 }
 
@@ -170,6 +181,20 @@ static bool uefigop_can_sleep(){
 	return false;
 }
 
+static int uefigop_get_brightness(){
+	UINT8 pct=0;
+	if(!backlight)ERET(ENOSYS);
+	if(EFI_ERROR(backlight->GetBrightness(backlight,&pct)))ERET(EIO);
+	return (int)pct;
+}
+
+static void uefigop_set_brightness(int value){
+	if(!backlight)return;
+	if(value<0)value=0;
+	if(value>100)value=100;
+	backlight->SetBrightness(backlight,(UINT8)value);
+}
+
 static void uefigop_exit(){
 	logger_set_console(true);
 	gST->ConOut->ClearScreen(gST->ConOut);
@@ -189,6 +214,8 @@ struct gui_driver guidrv_uefigop={
 	.drv_getsize=uefigop_get_sizes,
 	.drv_cansleep=uefigop_can_sleep,
 	.drv_get_modes=uefigop_get_modes,
+	.drv_getbrightness=uefigop_get_brightness,
+	.drv_setbrightness=uefigop_set_brightness,
 	.drv_exit=uefigop_exit,
 };
 #endif

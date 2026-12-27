@@ -176,6 +176,7 @@
   interface/apps/picture.c
   interface/apps/pointer_test.c
   interface/apps/ramdisk.c
+  interface/settings/backlight.c
   interface/regedit/regedit.c
   interface/regedit/string.c
   interface/regedit/edit_value.c

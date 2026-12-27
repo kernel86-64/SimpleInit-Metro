@@ -8,6 +8,7 @@
 
 #ifdef ENABLE_GUI
 #include"gui.h"
+#include"confd.h"
 #include"logger.h"
 #include"defines.h"
 #include"gui/tools.h"
@@ -20,21 +21,24 @@ static lv_obj_t*box,*value,*slider,*arr_left,*arr_right;
 
 static void backlight_change(lv_event_t*e __attribute__((unused))){
 	int16_t val=lv_slider_get_value(slider);
-	if(val<=0)val=1;
+	if(val<0)val=0;
+	if(val>100)val=100;
 	lv_label_set_text_fmt(value,"%d%%",val);
 	guidrv_set_brightness(val);
+	confd_set_integer("gui.brightness",val);
 }
 
 static void backlight_click(lv_event_t*e){
 	int16_t val=lv_slider_get_value(slider);
-	if(e->target==arr_left)val--;
-	else if(e->target==arr_right)val++;
+	if(e->target==arr_left)val-=5;
+	else if(e->target==arr_right)val+=5;
 	else return;
-	if(val<=1)val=1;
-	if(val>=100)val=100;
+	if(val<0)val=0;
+	if(val>100)val=100;
 	lv_label_set_text_fmt(value,"%d%%",val);
 	lv_slider_set_value(slider,val,LV_ANIM_ON);
 	guidrv_set_brightness(val);
+	confd_set_integer("gui.brightness",val);
 }
 
 
