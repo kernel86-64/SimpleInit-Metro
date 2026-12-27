@@ -106,11 +106,11 @@ int confd_init(){
 				);
 				if(conf_load_file(f,fn)==0){
 					tlog_debug("loaded %s%s",path,fn);
-					set_default(f,"%s",path);
+					set_default(f,"%s",fn);
 					c=false;
 				}
 			}
-			if(!c)fs_close(&f);
+			if(c)fs_close(&f);
 			c=true;
 		}
 		for(i=0;vs[i];i++)if(try_default(vs[i]))break;
