@@ -12,7 +12,7 @@
 
 #define ARR(...)((char*[]){__VA_ARGS__,NULL})
 #define EFI ".efi"
-static char*ms_dir[]=ARR("/EFI/Microsoft/Boot/");
+static char*ms_dir[]=ARR("/Windows/boot/EFI/","/EFI/Microsoft/Boot/");
 static char*mac_dir[]=ARR("/System/Library/CoreServices/");
 static char*ms_boot[]=ARR("bootmgfw"EFI);
 static char*mac_boot[]=ARR("boot"EFI);

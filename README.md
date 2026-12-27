@@ -21,9 +21,14 @@ ignores ASCII case and accepts both slash styles. EFI entries use
 `boot.configs.<id>.extra.efi_file`. Firmware boot options supply the file
 path from their device path and still launch by option number.
 
-On Exynos, the built-in `continue` entry defaults to `Windows 10 Mobile`.
-Its title alone qualifies even without a card. Disk probing can add a
-separate Windows Boot Manager entry. To run the matching tests locally, use
+On Exynos the menu probes each accessible volume for
+`/Windows/boot/EFI/bootmgfw.efi` followed by
+`/EFI/Microsoft/Boot/bootmgfw.efi`. The first match per volume appears as
+`Windows Boot Manager on #N`. Unless a default is configured, the first
+detected Windows loader becomes the default for this session. With no
+loader or configured default the [menu waits for input](docs/metro/no-card.png).
+
+To run the matching tests locally, use
 `cc tests/metro/windows.c -o /tmp/metro-test && /tmp/metro-test`.
 
 ## Build for Exynos4
@@ -55,7 +60,7 @@ in src/gui/metro/ExynosCharger.h must match the firmware ABI.
 - src/gui/metro/tiles.h defines boot tiles. Their IDs map to existing
   boot configs. The boot manager still handles selection and execution.
 - src/config-uefi.h enables ENABLE_METRO for UEFI. The board package
-  defines EXYNOS_SIMPLE_INIT for direct Windows boot and the gauge.
+  defines EXYNOS_SIMPLE_INIT for detected Windows autoboot and the gauge.
 - root/etc/metro.ttf is a Latin/Cyrillic subset of Noto Sans with its
   OFL in root/etc/metro-OFL.txt. Icons use the bundled Font Awesome font.
 

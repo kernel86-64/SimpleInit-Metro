@@ -204,7 +204,7 @@ static void bootmenu_item_click(lv_event_t*e){
 #ifdef ENABLE_METRO
 	lv_label_set_text(lv_obj_get_child(bi->bm->btn,0),
 		bi->cfg.mode==BOOT_POWEROFF?_("Shut down"):bi->cfg.mode==BOOT_REBOOT?_("Restart"):
-		!strcmp(bi->cfg.ident,"continue")?_("Boot"):_("Open"));
+		(bi->cfg.mode==BOOT_EFI||bi->cfg.mode==BOOT_UEFI_OPTION)?_("Boot"):_("Open"));
 #endif
 	lv_obj_set_checked(bi->btn,true);
 	lv_obj_clear_flag(bi->chk,LV_OBJ_FLAG_HIDDEN);
@@ -344,7 +344,7 @@ static void bootmenu_add(struct bootmenu*bm,char*c){
 		default:
 			if(no_autoboot)break;
 			if(!bm->do_auto_boot)break;
-			if(strcmp(bm->def,bi->cfg.ident)!=0)break;
+			if(!bm->def||strcmp(bm->def,bi->cfg.ident)!=0)break;
 			lv_obj_set_enabled(bm->btn,true);
 			lv_obj_clear_flag(bi->chk,LV_OBJ_FLAG_HIDDEN);
 			lv_obj_scroll_to_view(bi->btn,LV_ANIM_OFF);
@@ -381,12 +381,12 @@ static int bootmenu_load(struct bootmenu*bm){
 		if(!bm->def)bm->def=confd_get_string("boot.default",NULL);
 		if(bm->folder[0])bootmenu_add(bm,NULL);
 #ifdef ENABLE_METRO
-		if(!bm->folder[0])bootmenu_add(bm,"continue");
-		else lv_label_set_text(bm->title,!strcmp(bm->folder,"reboots")?_("Power"):_("Boot options"));
+		if(bm->folder[0])lv_label_set_text(bm->title,!strcmp(bm->folder,"reboots")?_("Power"):_("Boot options"));
+		if(!bm->folder[0]&&bm->def)bootmenu_add(bm,bm->def);
 #endif
 		for(size_t i=0;cs[i];i++){
 #ifdef ENABLE_METRO
-			if(!bm->folder[0]&&!strcmp(cs[i],"continue"))continue;
+			if(!bm->folder[0]&&bm->def&&!strcmp(cs[i],bm->def))continue;
 #endif
 			bootmenu_add(bm,cs[i]);
 		}

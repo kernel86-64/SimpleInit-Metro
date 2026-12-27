@@ -78,6 +78,13 @@ static bool add_item(fsh*f,struct efi_path*ep,char*path,int id,int part){
 	strncpy(use->icon,ep->icon,sizeof(use->icon));
 	boot_create_config(use,NULL);
 	confd_set_string_base(use->key,"efi_file",url);
+#ifdef EXYNOS_SIMPLE_INIT
+	// Probe IDs depend on volume order. Never persist an automatic choice.
+	if(!strcasecmp(ep->name[0],"bootmgfw.efi")&&confd_get_type("boot.default")!=TYPE_STRING){
+		confd_set_string("boot.default",use->ident);
+		confd_set_save("boot.default",false);
+	}
+#endif
 	if(ep->load_opt){
 		confd_set_string_base(use->key,"options",ep->load_opt);
 		confd_set_boolean_base(use->key,"options_widechar",ep->unicode);
@@ -97,12 +104,14 @@ static bool boot_scan_part(int part,int*id,fsh*root){
 	for(size_t p=0;(ep=&boot_efi_paths[p])&&ep->title;p++){
 		if(!ep->enable||!ep->name||!ep->title)continue;
 		if(ep->cpu!=CPU_ANY&&ep->cpu!=current_cpu)continue;
-		for(size_t d=0;ep->dir[d];d++)for(size_t d=0;ep->name[d];d++){
+		// Prefer the first matching Windows loader on each volume.
+		bool matched=false;
+		for(size_t d=0;ep->dir[d]&&!matched;d++)for(size_t n=0;ep->name[n];n++){
 			nf=NULL,c=&cr;
 			memset(path,0,sizeof(path));
 			snprintf(
 				path,sizeof(path)-1,"%s%s",
-				ep->dir[d],ep->name[d]
+				ep->dir[d],ep->name[n]
 			);
 			if(!(px=path2list(path,false)))continue;
 			if((l1=list_first(px)))do{
@@ -112,8 +121,9 @@ static bool boot_scan_part(int part,int*id,fsh*root){
 			if(c&&c->hand)nf=c->hand;
 			list_free_all_def(px);
 			if(!add_item(nf,ep,path,*id,part))continue;
-			fs_close(&nf);
+			// The cache owns the handle until free_cache().
 			(*id)++,found=true;
+			matched=!strcasecmp(ep->name[n],"bootmgfw.efi");
 		}
 	}
 	list_free_all(cr.sub,free_cache);

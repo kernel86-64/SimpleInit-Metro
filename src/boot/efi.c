@@ -14,8 +14,6 @@
 #include<Library/MemoryAllocationLib.h>
 #include<Library/UefiBootServicesTableLib.h>
 #include<Protocol/LoadedImage.h>
-#include<Protocol/SimpleFileSystem.h>
-#include<Guid/FileInfo.h>
 #include"boot.h"
 #include"uefi.h"
 #include"confd.h"
@@ -74,46 +72,7 @@ static EFI_DEVICE_PATH_PROTOCOL*locate_file(boot_config*boot){
 	return ret;
 }
 
-#ifdef EXYNOS_SIMPLE_INIT
-// Resolve Windows directly on the exposed file systems, without Shell aliases
-// (fs0/fs1 numbering changes when internal eMMC or UMS is present).
-static EFI_DEVICE_PATH_PROTOCOL*locate_windows(boot_config*boot){
-	EFI_HANDLE *handles=NULL;
-	UINTN count=0;
-	EFI_DEVICE_PATH_PROTOCOL *result=NULL;
-	CHAR16 *paths[]={
-		L"\\Windows\\boot\\EFI\\bootmgfw.efi",
-		L"\\EFI\\Microsoft\\Boot\\bootmgfw.efi"
-	};
-	if(AsciiStrCmp(boot->ident,"continue")!=0)return NULL;
-	EFI_STATUS st=gBS->LocateHandleBuffer(ByProtocol,
-		&gEfiSimpleFileSystemProtocolGuid,NULL,&count,&handles);
-	if(EFI_ERROR(st))return NULL;
-	for(UINTN p=0;p<sizeof(paths)/sizeof(paths[0])&&!result;p++){
-		for(UINTN i=0;i<count&&!result;i++){
-			EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *fs=NULL;
-			EFI_FILE_PROTOCOL *root=NULL,*file=NULL;
-			st=gBS->HandleProtocol(handles[i],&gEfiSimpleFileSystemProtocolGuid,(VOID**)&fs);
-			if(EFI_ERROR(st))continue;
-			st=fs->OpenVolume(fs,&root);
-			if(EFI_ERROR(st))continue;
-			st=root->Open(root,&file,paths[p],EFI_FILE_MODE_READ,0);
-			if(!EFI_ERROR(st)){
-				file->Close(file);
-				result=FileDevicePath(handles[i],paths[p]);
-			}
-			root->Close(root);
-		}
-	}
-	FreePool(handles);
-	return result;
-}
-#endif
-
 static image_locator*locators[]={
-#ifdef EXYNOS_SIMPLE_INIT
-	locate_windows,
-#endif
 	locate_fv_guid,
 	locate_file,
 	NULL

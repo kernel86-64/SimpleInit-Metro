@@ -6,7 +6,6 @@ static const struct metro_tile {
 	uint32_t color;
 	bool wide;
 } metro_tiles[]={
-	{"continue",     "\uf0a0",NULL,METRO_BLUE,true},
 	{"usb-mass-storage","\uf287","USB storage",0x008272,false},
 	{"uefi-shell",   "\uf120","UEFI Shell",0x004E8C,false},
 	{"simple-init",  "\uf009","Apps",0x744DA9,false},
@@ -30,7 +29,8 @@ static void metro_tile_draw(struct bootmenu_item *bi){
 		path=confd_get_string_base(bi->cfg.key,"efi_file",NULL);
 	bool windows=metro_windows_entry(bi->cfg.desc,path);
 	if(path)free(path);
-	bool primary=tile==metro_tiles;
+	bool primary=windows&&!bm->folder[0]&&bm->def&&!strcmp(bm->def,bi->cfg.ident);
+	uint32_t color=primary?METRO_BLUE:tile->color;
 	bool wide=tile->wide||gui_w<400;
 	lv_obj_t *btn=bi->btn;
 	int gap=gui_w>=700?12:8;
@@ -39,8 +39,8 @@ static void metro_tile_draw(struct bootmenu_item *bi){
 	lv_obj_set_style_pad_all(btn,0,0);
 	lv_obj_set_style_radius(btn,0,0);
 	lv_obj_set_style_bg_opa(btn,LV_OPA_COVER,0);
-	lv_obj_set_style_bg_color(btn,lv_color_hex(tile->color),0);
-	lv_obj_set_style_bg_color(btn,lv_color_darken(lv_color_hex(tile->color),LV_OPA_30),LV_STATE_PRESSED);
+	lv_obj_set_style_bg_color(btn,lv_color_hex(color),0);
+	lv_obj_set_style_bg_color(btn,lv_color_darken(lv_color_hex(color),LV_OPA_30),LV_STATE_PRESSED);
 	lv_obj_set_style_border_width(btn,3,0);
 	lv_obj_set_style_border_opa(btn,LV_OPA_TRANSP,0);
 	lv_obj_set_style_border_color(btn,lv_color_white(),LV_STATE_FOCUSED);

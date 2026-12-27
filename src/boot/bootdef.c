@@ -31,7 +31,9 @@
 #define DECLARE_BOOT_COMM(name) extern int run_boot_##name(boot_config*boot)
 #define CFG_COMM(name) run_boot_##name
 #ifdef ENABLE_UEFI
+#ifndef EXYNOS_SIMPLE_INIT
 #define BOOT_DEFAULT "continue"
+#endif
 #define BOOT_SECOND "simple-init"
 #define DECLARE_BOOT_LINUX(name)
 #define DECLARE_BOOT_UEFI(name) DECLARE_BOOT_COMM(name)
@@ -102,24 +104,20 @@ static struct initial_cfg{
 			.save=false,.replace=false,
 			.show=true,.enabled=true
 		},.args=(keyval*[]){&KV("efi_fv_guid","7c04a583-9e3e-4f1c-ad65-e05268d0b4d1"),NULL}
-	},{
+	},
+#ifndef EXYNOS_SIMPLE_INIT
+	{
 		.valid=true,
 		.cfg={
-#ifdef EXYNOS_SIMPLE_INIT
-			.mode=BOOT_EFI,
-#else
 			.mode=BOOT_EXIT,
-#endif
 			.ident="continue",
-#ifdef EXYNOS_SIMPLE_INIT
-			.desc="Windows 10 Mobile",
-#else
 			.desc="Continue Boot",
-#endif
 			.save=false,.replace=false,
 			.show=true,.enabled=true
 		},.args=NULL
-	},{
+	},
+#endif
+	{
 		.valid=true,
 		.cfg={
 			.mode=BOOT_SIMPLE_INIT,
@@ -295,6 +293,15 @@ static void load_uefi_boot(){
 void boot_init_configs(void){
 	#ifdef ENABLE_UEFI
 	gui_splash_set_text(true,_("Probing OS on all disks..."));
+#ifdef EXYNOS_SIMPLE_INIT
+	// Older builds saved the built-in shortcut as the default.
+	char *previous=confd_get_string("boot.default",NULL);
+	if(previous){
+		if(!strcmp(previous,"continue")&&confd_get_type("boot.configs.continue")!=TYPE_KEY)
+			confd_delete("boot.default");
+		free(previous);
+	}
+#endif
 	boot_scan_efi();
 	#endif
 	struct initial_cfg*c;
@@ -305,8 +312,10 @@ void boot_init_configs(void){
 	gui_splash_set_text(true,_("Loading UEFI boot options..."));
 	load_uefi_boot();
 	#endif
+#ifdef BOOT_DEFAULT
 	if(confd_get_type("boot.default")!=TYPE_STRING)
 		confd_set_string("boot.default",BOOT_DEFAULT);
+#endif
 	if(confd_get_type("boot.second")!=TYPE_STRING)
 		confd_set_string("boot.second",BOOT_SECOND);
 }
