@@ -24,12 +24,29 @@ path from their device path and still launch by option number.
 On Exynos the menu probes each accessible volume for
 `/Windows/boot/EFI/bootmgfw.efi` followed by
 `/EFI/Microsoft/Boot/bootmgfw.efi`. The first match per volume appears as
-`Windows Boot Manager on #N`. Unless a default is configured, the first
+`Windows Boot Manager`. Each detected loader shows its storage medium on a
+second line, even with one drive present. SimpleInit reads the Exynos
+SdCardDxe vendor GUID or the standard SD/eMMC node in the EFI device path.
+Unknown devices retain the volume suffix `on #N`.
+See the [dual-drive QEMU test](docs/metro/dual-storage.png). The test used
+a second virtual SD controller with the eMMC device path. Stock QEMU
+firmware exposes only microSD.
+
+Unless a default is configured, the first
 detected Windows loader becomes the default for this session. With no
 loader or configured default the [menu waits for input](docs/metro/no-card.png).
 
 To run the matching tests locally, use
 `cc tests/metro/windows.c -o /tmp/metro-test && /tmp/metro-test`.
+
+To check the storage labels on an x86-64 host with edk2 next to this repo,
+run the following commands.
+
+```sh
+inc=../edk2/MdePkg/Include
+cc -std=c11 -fshort-wchar -I"$inc" -I"$inc/X64" tests/metro/storage_source.c -o /tmp/metro-storage
+/tmp/metro-storage
+```
 
 ## Build for Exynos4
 

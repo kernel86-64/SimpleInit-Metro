@@ -7,6 +7,7 @@
  */
 
 #ifdef ENABLE_UEFI
+#include"storage_source.h"
 #include"str.h"
 #include"boot.h"
 #include"list.h"
@@ -73,11 +74,16 @@ static bool add_item(fsh*f,struct efi_path*ep,char*path,int id,int part){
 	telog_debug("found %s at %s from part %d",ep->title,path,part);
 	if(!(use=malloc(sizeof(struct boot_config))))return false;
 	memcpy(use,&def,sizeof(struct boot_config));
-	snprintf(use->desc,sizeof(use->desc)-1,"%s on #%d",ep->title,part);
+	EFI_DEVICE_PATH_PROTOCOL *dp=NULL;
+	char *source=NULL;
+	if(fs_ioctl(f,FS_IOCTL_UEFI_GET_DEVICE_PATH,&dp)==0)source=boot_storage_source(dp);
+	if(source)snprintf(use->desc,sizeof(use->desc),"%s",ep->title);
+	else snprintf(use->desc,sizeof(use->desc),"%s on #%d",ep->title,part);
 	snprintf(use->ident,sizeof(use->ident)-1,"prober-%d",id);
 	strncpy(use->icon,ep->icon,sizeof(use->icon));
 	boot_create_config(use,NULL);
 	confd_set_string_base(use->key,"efi_file",url);
+	if(source)confd_set_string_base(use->key,"storage_source",source);
 #ifdef EXYNOS_SIMPLE_INIT
 	// Probe IDs depend on volume order. Never persist an automatic choice.
 	if(!strcasecmp(ep->name[0],"bootmgfw.efi")&&confd_get_type("boot.default")!=TYPE_STRING){
