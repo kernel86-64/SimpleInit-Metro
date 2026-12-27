@@ -130,20 +130,35 @@ static void status_draw(lv_event_t *event){
 	lv_area_t area={x+(a)*h/32,y+(b)*h/32,x+((a)+(w))*h/32-1,y+((b)+(k))*h/32-1}; \
 	lv_draw_rect(ctx,&ink,&area); \
 } while(0)
-	RECT(0,0,24,1);
-	RECT(0,11,24,1);
-	RECT(0,1,1,10);
-	RECT(23,1,1,10);
-	RECT(24,3,2,6);
-	if(s->percent<0){RECT(9,5,6,2);}
-	else if(s->percent){RECT(2,2,LV_MAX(1,(s->percent+2)/5),8);}
+	RECT(23,0,1,12);
+	RECT(24,5,1,2);
 	if(s->plugged){
-		RECT(-6,-2,1,4);
-		RECT(-3,-2,1,4);
-		RECT(-7,1,6,3);
-		RECT(-6,4,4,1);
-		RECT(-5,5,2,5);
-		RECT(-4,9,5,1);
+		// The plug stem doubles as the left edge of the battery.
+		RECT(-2,-2,1,2);
+		RECT(1,-2,1,2);
+		RECT(-3,0,6,1);
+		RECT(-3,1,1,3);
+		RECT(2,1,1,3);
+		RECT(-2,4,1,1);
+		RECT(1,4,1,1);
+		RECT(-1,5,2,1);
+		RECT(0,6,1,6);
+		RECT(4,0,19,1);
+		RECT(2,11,21,1);
+	}else{
+		RECT(0,0,23,1);
+		RECT(0,11,23,1);
+		RECT(0,1,1,10);
+	}
+	if(s->percent<0){RECT(9,5,6,2);}
+	else if(s->percent){
+		int fill=LV_MAX(1,(s->percent+2)/5);
+		if(s->plugged){
+			// Leave a one-pixel gap around the curved plug.
+			RECT(2,6,fill,4);
+			if(fill>1){RECT(3,5,fill-1,1);}
+			if(fill>2){RECT(4,2,fill-2,3);}
+		}else{RECT(2,2,fill,8);}
 	}
 #undef RECT
 }
@@ -156,9 +171,7 @@ lv_obj_t *metro_status_bar(lv_obj_t *parent){
 	lv_obj_set_size(bar,gui_w,metro_status_height());
 	lv_obj_align(bar,LV_ALIGN_TOP_MID,0,0);
 	lv_obj_set_style_bg_opa(bar,LV_OPA_COVER,0);
-	lv_obj_set_style_bg_color(bar,lv_color_hex(0x00080C),0);
-	lv_obj_set_style_bg_grad_color(bar,lv_color_hex(0x005466),0);
-	lv_obj_set_style_bg_grad_dir(bar,LV_GRAD_DIR_HOR,0);
+	lv_obj_set_style_bg_color(bar,lv_color_black(),0);
 	struct metro_status *s=calloc(1,sizeof(*s));
 	if(!s)return bar;
 	s->percent=-1;
