@@ -61,6 +61,7 @@ static bool try_default(fsvol_info*vol){
 static void load_default(){
 	if(def_fp&&def_path)return;
 	if(try_default(fsvol_lookup_by_part_label("logfs")))return;
+	if(try_default(fsvol_lookup_by_part_label("EFIESP")))return;
 	if(try_default(fsvol_lookup_by_part_label("esp")))return;
 	tlog_warn("no logfs or esp found");
 }
