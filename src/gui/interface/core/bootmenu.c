@@ -480,13 +480,6 @@ int bootmenu_draw(){
 	int gap=gui_w>=700?12:8;
 	lv_obj_set_style_pad_all(bm->scr,margin,0);
 	lv_obj_set_style_pad_row(bm->scr,gap,0);
-	lv_obj_t *brand=lv_label_create(bm->scr);
-	lv_label_set_text(brand,"SIMPLEINIT");
-	lv_obj_set_style_text_font(brand,gui_font_small,0);
-	lv_obj_set_style_text_color(brand,lv_color_hex(METRO_CYAN),0);
-	lv_obj_set_style_text_letter_space(brand,2,0);
-	lv_obj_set_width(brand,lv_pct(100));
-	lv_obj_move_to_index(brand,1);
 	lv_obj_set_width(bm->title,lv_pct(100));
 	lv_obj_set_style_text_font(bm->title,metro_heading,0);
 	lv_obj_set_style_text_align(bm->title,LV_TEXT_ALIGN_LEFT,0);
