@@ -110,6 +110,8 @@ static bool boot_scan_part(int part,int*id,fsh*root){
 	for(size_t p=0;(ep=&boot_efi_paths[p])&&ep->title;p++){
 		if(!ep->enable||!ep->name||!ep->title)continue;
 		if(ep->cpu!=CPU_ANY&&ep->cpu!=current_cpu)continue;
+		// Skip generic fallback "UEFI OS" if this volume already has a known OS loader.
+		if(found&&!strcasecmp(ep->title,"UEFI OS"))continue;
 		// Prefer the first matching Windows loader on each volume.
 		bool matched=false;
 		for(size_t d=0;ep->dir[d]&&!matched;d++)for(size_t n=0;ep->name[n];n++){
