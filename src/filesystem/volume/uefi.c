@@ -229,7 +229,7 @@ static int fs_volume_open(
 	if(!fs_has_vol_feature(info->info.features,FSVOL_FILES))RET(ENOTSUP);
 	if(!(d=info->data)||!d->hand)RET(EBADF);
 	if(!(dp=DevicePathFromHandle(d->hand)))RET(ENOENT);
-	if(!(txt=ConvertDevicePathToText(dp,TRUE,TRUE)))DONE(ENOMEM);
+	if(!(txt=ConvertDevicePathToText(dp,FALSE,FALSE)))DONE(ENOMEM);
 	if(!(dpt=AllocateZeroPool(len=StrLen(txt)+1)))DONE(ENOMEM);
 	if(!(u=url_new()))DONE(ENOMEM);
 	UnicodeStrToAsciiStrS(txt,dpt,len);

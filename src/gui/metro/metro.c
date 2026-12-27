@@ -29,7 +29,7 @@ void metro_fonts(void){
 	metro_heading=face("/etc/selawkl.ttf",gui_h>=1000?64:46,gui_font);
 	metro_title=face("/etc/selawk.ttf",gui_h>=1000?28:21,gui_font);
 	metro_caption=face("/etc/selawk.ttf",gui_h>=1000?20:15,gui_font_small);
-	metro_status_font=face("/etc/selawksb.ttf",gui_h>=1000?22:15,gui_font_small);
+	metro_status_font=face("/etc/selawksb.ttf",gui_h>=1000?30:20,gui_font_small);
 	metro_glyph=face("/etc/symbols.ttf",gui_h>=1000?64:44,gui_font);
 }
 
