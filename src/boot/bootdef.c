@@ -13,6 +13,7 @@
 #include"gui/splash.h"
 #ifdef ENABLE_UEFI
 #include<Library/BaseLib.h>
+#include<Library/DevicePathLib.h>
 #include<Library/PrintLib.h>
 #include<Library/BaseMemoryLib.h>
 #include<Library/MemoryAllocationLib.h>
@@ -110,7 +111,11 @@ static struct initial_cfg{
 			.mode=BOOT_EXIT,
 #endif
 			.ident="continue",
-			.desc="Continue Boot (Windows 10 Mobile)",
+#ifdef EXYNOS_SIMPLE_INIT
+			.desc="Windows 10 Mobile",
+#else
+			.desc="Continue Boot",
+#endif
 			.save=false,.replace=false,
 			.show=true,.enabled=true
 		},.args=NULL
@@ -227,6 +232,24 @@ static struct initial_cfg{
 };
 
 #ifdef ENABLE_UEFI
+// Keep the file path for menu presentation. Boot#### still runs by number.
+static void remember_option_file(boot_config *opt,EFI_DEVICE_PATH_PROTOCOL *dp){
+	for(;dp&&!IsDevicePathEnd(dp);dp=NextDevicePathNode(dp)){
+		if(DevicePathType(dp)!=MEDIA_DEVICE_PATH||
+		   DevicePathSubType(dp)!=MEDIA_FILEPATH_DP)continue;
+		if(DevicePathNodeLength(dp)<=sizeof(*dp))return;
+		UINTN len=DevicePathNodeLength(dp)-sizeof(*dp);
+		char *path=AllocateZeroPool(len/2+1);
+		if(!path)return;
+		for(UINTN i=0;i<len/2;i++){
+			UINT16 ch=ReadUnaligned16(&((FILEPATH_DEVICE_PATH*)dp)->PathName[i]);
+			path[i]=ch<128?(char)ch:'?';
+		}
+		confd_set_string_base(opt->key,"efi_file",path);
+		FreePool(path);
+	}
+}
+
 static void load_uefi_boot(){
 	UINTN cnt=0,i=0;
 	EFI_BOOT_MANAGER_LOAD_OPTION*bo=NULL;
@@ -254,6 +277,7 @@ static void load_uefi_boot(){
 			bo[i].OptionNumber
 		);
 		boot_create_config(opt,NULL);
+		remember_option_file(opt,bo[i].FilePath);
 		confd_set_integer_base(
 			opt->key,
 			"option",

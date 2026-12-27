@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Included by bootmenu.c to keep the boot manager's event handling intact.
+#include "windows.h"
 static const struct metro_tile {
 	const char *id,*glyph,*caption;
 	uint32_t color;
 	bool wide;
 } metro_tiles[]={
-	{"continue",     "\uf17a","Windows 10 Mobile",METRO_BLUE,true},
+	{"continue",     "\uf0a0",NULL,METRO_BLUE,true},
 	{"usb-mass-storage","\uf287","USB storage",0x008272,false},
 	{"uefi-shell",   "\uf120","UEFI Shell",0x004E8C,false},
 	{"simple-init",  "\uf009","Apps",0x744DA9,false},
@@ -24,6 +25,11 @@ static void metro_tile_draw(struct bootmenu_item *bi){
 	struct bootmenu *bm=bi->bm;
 	const struct metro_tile *tile=metro_tiles;
 	while(tile->id&&strcmp(tile->id,bi->cfg.ident))tile++;
+	char *path=NULL;
+	if(bi->cfg.mode==BOOT_EFI||bi->cfg.mode==BOOT_UEFI_OPTION)
+		path=confd_get_string_base(bi->cfg.key,"efi_file",NULL);
+	bool windows=metro_windows_entry(bi->cfg.desc,path);
+	if(path)free(path);
 	bool primary=tile==metro_tiles;
 	bool wide=tile->wide||gui_w<400;
 	lv_obj_t *btn=bi->btn;
@@ -43,11 +49,11 @@ static void metro_tile_draw(struct bootmenu_item *bi){
 	lv_obj_set_style_outline_width(btn,0,LV_STATE_FOCUS_KEY);
 	lv_obj_set_style_text_color(btn,lv_color_white(),0);
 	bi->img=lv_label_create(btn);
-	lv_label_set_text(bi->img,tile->glyph);
+	lv_label_set_text(bi->img,windows?"\uf17a":tile->glyph);
 	lv_obj_set_style_text_font(bi->img,wide&&!primary?gui_font:metro_glyph,0);
 	lv_obj_align(bi->img,wide?LV_ALIGN_LEFT_MID:LV_ALIGN_CENTER,wide?gap*3:0,wide?0:-gui_font_size/2);
 	bi->title=lv_label_create(btn);
-	lv_label_set_text(bi->title,tile->caption?_(tile->caption):bi->cfg.desc);
+	lv_label_set_text(bi->title,!windows&&tile->caption?_(tile->caption):bi->cfg.desc);
 	int offset=primary?metro_glyph->line_height+gap*4:wide?gui_font->line_height+gap*4:gap;
 	lv_obj_set_style_text_font(bi->title,wide||gui_w>=700?gui_font:gui_font_small,0);
 	lv_label_set_long_mode(bi->title,bm->lm);

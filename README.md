@@ -12,6 +12,20 @@ focus cancels the countdown. Power and Boot options open submenus.
 The UEFI menu reads battery charge only when the Exynos charger protocol
 is present. Screenshots are from QEMU without that hardware.
 
+## Windows boot entries
+
+Metro uses the entry description as the Windows tile label. It displays the
+Windows glyph when the description contains `Windows`, the EFI path includes
+the directory `EFI/Microsoft/`, or the filename is `bootmgfw.efi`. Matching
+ignores ASCII case and accepts both slash styles. EFI entries use
+`boot.configs.<id>.extra.efi_file`. Firmware boot options supply the file
+path from their device path and still launch by option number.
+
+On Exynos, the built-in `continue` entry defaults to `Windows 10 Mobile`.
+Its title alone qualifies even without a card. Disk probing can add a
+separate Windows Boot Manager entry. To run the matching tests locally, use
+`cc tests/metro/windows.c -o /tmp/metro-test && /tmp/metro-test`.
+
 ## Build for Exynos4
 
 Place matching checkouts of edk2, Exynos441xPkg and SimpleInit-Metro next
