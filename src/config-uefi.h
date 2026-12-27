@@ -1,5 +1,8 @@
+#define ENABLE_METRO 1
 #define ENABLE_UEFI         1
 #define ENABLE_GUI          1
+#define DEFAULT_DARK        1
+#define ENABLE_LINUX_SIMPLE_MASS_STORAGE 1
 #define ENABLE_FREETYPE2    1
 #define ENABLE_LODEPNG      1
 #define ENABLE_NANOSVG      1

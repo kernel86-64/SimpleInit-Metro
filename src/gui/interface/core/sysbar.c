@@ -13,6 +13,9 @@
 #include<stdint.h>
 #include<stdbool.h>
 #include"gui.h"
+#ifdef ENABLE_METRO
+#include "../../metro/metro.h"
+#endif
 #include"hardware.h"
 #include"gui/tools.h"
 #include"gui/sysbar.h"
@@ -313,7 +316,7 @@ static lv_obj_t*draw_bottom_button(char*symbol,lv_event_cb_t cb){
 	lv_label_set_text(text,symbol);
 	lv_obj_center(text);
 	lv_obj_set_style_outline_width(btn,gui_dpi/200,LV_EVENT_FOCUSED);
-	lv_obj_set_style_radius(btn,8,0);
+	lv_obj_set_style_radius(btn,0,0);
 	lv_obj_set_style_pad_all(btn,8,0);
 	lv_obj_set_style_border_width(btn,0,0);
 	lv_obj_set_style_shadow_width(btn,0,0);
@@ -341,6 +344,9 @@ static void sysbar_draw_bottom(){
 	lv_obj_set_size(sysbar.bottom.bar,gui_w,sysbar.size);
 	lv_obj_align(sysbar.bottom.bar,LV_ALIGN_BOTTOM_MID,0,0);
 	set_bar_style(sysbar.bottom.bar,LV_PART_MAIN);
+#ifdef ENABLE_METRO
+	lv_obj_set_style_bg_color(sysbar.bottom.bar,lv_color_hex(0x171717),0);
+#endif
 
 	sysbar.bottom.buttons=lv_obj_create(sysbar.bottom.bar);
 	lv_obj_set_style_radius(sysbar.bottom.buttons,0,0);
@@ -369,6 +375,11 @@ static void sysbar_draw_top(){
 	lv_obj_set_size(sysbar.top.bar,gui_w,sysbar.size);
 	lv_obj_align(sysbar.top.bar,LV_ALIGN_TOP_MID,0,0);
 	set_bar_style(sysbar.top.bar,LV_PART_MAIN);
+#ifdef ENABLE_METRO
+	lv_obj_set_style_bg_color(sysbar.top.bar,lv_color_black(),0);
+	lv_obj_set_style_pad_right(sysbar.top.bar,x,0);
+	metro_battery(sysbar.top.bar);
+#endif
 
 	sysbar.top.content.time=lv_label_create(sysbar.top.bar);
 	lv_label_set_text(sysbar.top.content.time,"00:00");

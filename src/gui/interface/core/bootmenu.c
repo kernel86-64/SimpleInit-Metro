@@ -21,6 +21,10 @@
 #include"gui.h"
 #include"gui/tools.h"
 
+#ifdef ENABLE_METRO
+#include "../../metro/metro.h"
+#endif
+
 struct bootmenu;
 struct bootmenu_item;
 
@@ -180,6 +184,9 @@ static void bootmenu_item_click(lv_event_t*e){
 			);
 			free(cfg);
 		}
+		#ifdef ENABLE_METRO
+		lv_label_set_text(bi->bm->title,_("Boot menu"));
+#endif
 		bootmenu_load(bi->bm);
 		return;
 	}
@@ -194,6 +201,11 @@ static void bootmenu_item_click(lv_event_t*e){
 		}
 	}while((o=o->next));
 	lv_obj_set_enabled(bi->bm->btn,true);
+#ifdef ENABLE_METRO
+	lv_label_set_text(lv_obj_get_child(bi->bm->btn,0),
+		bi->cfg.mode==BOOT_POWEROFF?_("Shut down"):bi->cfg.mode==BOOT_REBOOT?_("Restart"):
+		!strcmp(bi->cfg.ident,"continue")?_("Boot"):_("Open"));
+#endif
 	lv_obj_set_checked(bi->btn,true);
 	lv_obj_clear_flag(bi->chk,LV_OBJ_FLAG_HIDDEN);
 	bi->bm->selected=bi;
@@ -227,8 +239,13 @@ static void bootmenu_auto_boot_cb(lv_timer_t*tsk){
 	bootmenu_auto_boot(tsk->user_data);
 }
 
+#ifdef ENABLE_METRO
+#include "../../metro/tiles.h"
+#endif
+
 static void bootmenu_add(struct bootmenu*bm,char*c){
 	struct bootmenu_item*bi;
+	#ifndef ENABLE_METRO
 	static lv_coord_t grid_row[]={
 		LV_GRID_FR(1),
 		LV_GRID_TEMPLATE_LAST
@@ -236,10 +253,13 @@ static void bootmenu_add(struct bootmenu*bm,char*c){
 		0,LV_GRID_FR(1),0,
 		LV_GRID_TEMPLATE_LAST
 	};
+	#endif
 	if(!(bi=malloc(sizeof(struct bootmenu_item))))return;
 	memset(bi,0,sizeof(struct bootmenu_item));
+	#ifndef ENABLE_METRO
 	if(grid_col[0]!=bm->si)grid_col[0]=bm->si;
 	if(grid_col[2]!=bm->si)grid_col[2]=bm->si;
+	#endif
 	if(c){
 		boot_config*cfg=boot_get_config(c);
 		if(!cfg)goto fail;
@@ -259,7 +279,9 @@ static void bootmenu_add(struct bootmenu*bm,char*c){
 	bi->btn=lv_obj_create(bm->page);
 	lv_obj_set_size(bi->btn,bm->bw,LV_SIZE_CONTENT);
 	lv_obj_set_scroll_dir(bi->btn,LV_DIR_NONE);
+	#ifndef ENABLE_METRO
 	lv_obj_set_grid_dsc_array(bi->btn,grid_col,grid_row);
+	#endif
 	lv_obj_add_event_cb(bi->btn,bootmenu_item_click,LV_EVENT_CLICKED,bi);
 	lv_obj_add_event_cb(bi->btn,bootmenu_item_released,LV_EVENT_RELEASED,bi);
 	lv_obj_add_event_cb(bi->btn,bootmenu_item_focused,LV_EVENT_FOCUSED,bi);
@@ -271,6 +293,9 @@ static void bootmenu_add(struct bootmenu*bm,char*c){
 		abort();
 	}
 
+	#ifdef ENABLE_METRO
+	metro_tile_draw(bi);
+#else
 	// boot item image
 	bi->w_img=lv_draw_wrapper(bi->btn,NULL,NULL,bm->si,bm->si);
 	lv_obj_set_grid_cell(
@@ -307,6 +332,7 @@ static void bootmenu_add(struct bootmenu*bm,char*c){
 		LV_GRID_ALIGN_CENTER,0,1
 	);
 
+	#endif
 	if(c)switch(bi->cfg.mode){
 		case BOOT_NONE:
 		case BOOT_CHARGER:
@@ -340,6 +366,10 @@ static int bootmenu_load(struct bootmenu*bm){
 	if(bm->items)bm->do_auto_boot=false;
 	lv_group_remove_obj(bm->btn);
 	bootmenu_clean(bm);
+#ifdef ENABLE_METRO
+	bootmenu_remove_auto_boot(bm);
+	lv_label_set_text(lv_obj_get_child(bm->btn,0),_("Boot"));
+#endif
 	bm->si=gui_font_size*2;
 	bm->lm=confd_get_boolean("gui.text_scroll",true)?
 		LV_LABEL_LONG_SCROLL_CIRCULAR:
@@ -350,7 +380,16 @@ static int bootmenu_load(struct bootmenu*bm){
 		bm->def=confd_get_string("boot.current",NULL);
 		if(!bm->def)bm->def=confd_get_string("boot.default",NULL);
 		if(bm->folder[0])bootmenu_add(bm,NULL);
-		for(size_t i=0;cs[i];i++)bootmenu_add(bm,cs[i]);
+#ifdef ENABLE_METRO
+		if(!bm->folder[0])bootmenu_add(bm,"continue");
+		else lv_label_set_text(bm->title,!strcmp(bm->folder,"reboots")?_("Power"):_("Boot options"));
+#endif
+		for(size_t i=0;cs[i];i++){
+#ifdef ENABLE_METRO
+			if(!bm->folder[0]&&!strcmp(cs[i],"continue"))continue;
+#endif
+			bootmenu_add(bm,cs[i]);
+		}
 		if(cs[0])free(cs[0]);
 		if(cs)free(cs);
 		if(bm->def)free(bm->def);
@@ -403,6 +442,10 @@ int bootmenu_draw(){
 	bm->do_auto_boot=true;
 
 	bm->scr=lv_draw_wrapper(lv_scr_act(),NULL,NULL,gui_w,gui_h);
+#ifdef ENABLE_METRO
+	lv_obj_set_style_bg_color(bm->scr,lv_color_black(),0);
+	lv_obj_set_style_bg_opa(bm->scr,LV_OPA_COVER,0);
+#endif
 	lv_obj_set_style_pad_all(bm->scr,gui_font_size/2,0);
 	lv_obj_set_flex_flow(bm->scr,LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(
@@ -425,13 +468,31 @@ int bootmenu_draw(){
 
 	char*title=confd_get_string("boot.title",NULL);
 	bm->title=lv_label_create(bm->scr);
-	lv_label_set_text(bm->title,title?title:_("Boot Menu"));
+	lv_label_set_text(bm->title,title?title:_("Boot menu"));
 	lv_obj_set_style_bg_opa(bm->title,LV_OPA_0,0);
 	lv_obj_set_style_pad_ver(bm->title,gui_font_size/4,0);
 	lv_obj_set_style_pad_hor(bm->title,gui_font_size/2,0);
 	lv_obj_set_style_radius(bm->title,gui_font_size/4,0);
 	lv_obj_set_style_text_align(bm->title,LV_TEXT_ALIGN_CENTER,0);
 	if(title)free(title);
+#ifdef ENABLE_METRO
+	int margin=gui_w>=700?32:18;
+	int gap=gui_w>=700?12:8;
+	lv_obj_set_style_pad_all(bm->scr,margin,0);
+	lv_obj_set_style_pad_row(bm->scr,gap,0);
+	lv_obj_t *brand=lv_label_create(bm->scr);
+	lv_label_set_text(brand,"SIMPLEINIT");
+	lv_obj_set_style_text_font(brand,gui_font_small,0);
+	lv_obj_set_style_text_color(brand,lv_color_hex(METRO_CYAN),0);
+	lv_obj_set_style_text_letter_space(brand,2,0);
+	lv_obj_set_width(brand,lv_pct(100));
+	lv_obj_move_to_index(brand,1);
+	lv_obj_set_width(bm->title,lv_pct(100));
+	lv_obj_set_style_text_font(bm->title,metro_heading,0);
+	lv_obj_set_style_text_align(bm->title,LV_TEXT_ALIGN_LEFT,0);
+	lv_obj_set_style_pad_all(bm->title,0,0);
+	metro_battery(bm->scr);
+#endif
 
 	bm->page=lv_obj_create(bm->scr);
 	lv_obj_set_scroll_dir(bm->page,LV_DIR_VER);
@@ -450,6 +511,17 @@ int bootmenu_draw(){
 	lv_obj_set_style_max_width(bm->btn,gui_dpi*2,0);
 	lv_obj_set_width(bm->btn,lv_pct(100));
 
+	#ifdef ENABLE_METRO
+	lv_obj_set_style_pad_all(bm->page,0,0);
+	lv_obj_set_style_pad_column(bm->page,gap,0);
+	lv_obj_set_style_pad_row(bm->page,gap,0);
+	lv_obj_set_style_text_color(bm->time,lv_color_hex(0xCCCCCC),0);
+	lv_obj_set_style_max_width(bm->btn,lv_pct(100),0);
+	lv_obj_set_style_bg_color(bm->btn,lv_color_hex(METRO_BLUE),0);
+	lv_obj_set_height(bm->btn,gui_h>=1000?76:54);
+	lv_obj_update_layout(bm->page);
+	bm->bw=(lv_obj_get_content_width(bm->page)-gap)/2;
+#else
 	lv_obj_update_layout(bm->page);
 	bm->bw=(
 		lv_obj_get_width(bm->page)-
@@ -459,6 +531,7 @@ int bootmenu_draw(){
 	)/lv_coord_border(confd_get_integer(
 		"gui.bootmenu.column",gui_w>gui_h?2:1
 	),255,1);
+#endif
 	bootmenu_load(bm);
 
 	if(confd_get_boolean("gui.anim",true))anim_init(bm);

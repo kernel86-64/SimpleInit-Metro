@@ -60,7 +60,6 @@
   gEfiSimplePointerProtocolGuid
   gEfiSimpleTextInProtocolGuid
   gEfiGraphicsOutputProtocolGuid
-  gEfiUgaDrawProtocolGuid
   gEfiLoadedImageProtocolGuid
   gEfiSimpleFileSystemProtocolGuid
   gEfiTimestampProtocolGuid
@@ -79,12 +78,12 @@
   activity.c
   activities.c
   gui_init.c
+  metro/metro.c
   guidrv.c
   drivers.c
   drivers/modes.c
   drivers/dummy.c
   drivers/uefi_gop.c
-  drivers/uefi_uga.c
   drivers/uefi_pointer.c
   drivers/uefi_keyboard.c
   drivers/uefi_touch.c

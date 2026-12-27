@@ -13,7 +13,6 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   EmbeddedPkg/EmbeddedPkg.dec
-  CryptoPkg/CryptoPkg.dec
   SimpleInit.dec
 
 [Packages.ARM, Packages.AARCH64]
@@ -21,7 +20,6 @@
 
 [LibraryClasses.ARM, LibraryClasses.AARCH64]
   ArmLib
-  ArmGicLib
   CacheMaintenanceLib
 
 [LibraryClasses]

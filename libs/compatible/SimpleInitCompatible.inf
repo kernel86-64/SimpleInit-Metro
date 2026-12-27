@@ -102,3 +102,6 @@
 
 [Sources.AARCH64]
   aarch64/lse.S
+
+[Sources.ARM]
+  aeabi_conv.c

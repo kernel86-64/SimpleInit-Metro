@@ -1,3 +1,52 @@
+# SimpleInit Metro
+
+Windows 10 Mobile-inspired LVGL interface for the ARM32 EDK II build of
+[SimpleInit](https://github.com/BigfootACA/simple-init). This fork includes
+the Exynos4 port and retains the original project history and license.
+
+![QEMU boot menu, app launcher and power menu](docs/metro/preview.png)
+
+The white frame follows keyboard focus. The check mark identifies the
+selected boot entry. Select a tile, then activate the bottom button. Moving
+focus cancels the countdown. Power and Boot options open submenus.
+The UEFI menu reads battery charge only when the Exynos charger protocol
+is present. Screenshots are from QEMU without that hardware.
+
+## Build for Exynos4
+
+Place matching checkouts of edk2, Exynos441xPkg and SimpleInit-Metro next
+to each other. Use the ARM toolchain documented in Exynos441xPkg, including
+Clang, LLD and iasl. Run from this directory:
+
+```sh
+git submodule update --init --recursive
+bash scripts/metro-assets.sh
+cd ../Exynos441xPkg
+export PACKAGES_PATH="$PWD/../edk2:$PWD/..:$PWD/../SimpleInit-Metro"
+export PATH="$PWD/workspace/host-tools/usr/bin:$PATH"
+./build.sh --i9100
+```
+
+Omit the board flag for GT-N7000 or use `--smdkc210` for QEMU.
+Regenerate the assets after changes under root/. SimpleInit is an EFI
+application integrated by the platform firmware. The platform supplies
+the USB storage application, Shell and charger driver. No sibling firmware
+headers are needed to compile the theme. The optional protocol definition
+in src/gui/metro/ExynosCharger.h must match the firmware ABI.
+
+## Customization
+
+- src/gui/metro/metro.c defines common controls, palette, font fallback,
+  launcher glyphs and optional battery indicator.
+- src/gui/metro/tiles.h defines boot tiles. Their IDs map to existing
+  boot configs. The boot manager still handles selection and execution.
+- src/config-uefi.h enables ENABLE_METRO for UEFI. The board package
+  defines EXYNOS_SIMPLE_INIT for direct Windows boot and the gauge.
+- root/etc/metro.ttf is a Latin/Cyrillic subset of Noto Sans with its
+  OFL in root/etc/metro-OFL.txt. Icons use the bundled Font Awesome font.
+
+## Upstream documentation
+
 ## A simple init for linux (maybe it can also run under UEFI)
 
 ### Description

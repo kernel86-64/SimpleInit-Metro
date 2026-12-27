@@ -25,6 +25,9 @@
 #include"gui/tools.h"
 #include"gui/msgbox.h"
 #include"gui/activity.h"
+#ifdef ENABLE_METRO
+#include "../../metro/metro.h"
+#endif
 #define TAG "guiapp"
 
 struct gui_register guireg_guiapp;
@@ -182,13 +185,25 @@ static void add_button(struct gui_app*ga,struct gui_register*p){
 	lv_obj_set_style_outline_width(ai->app,ls,LV_STATE_PRESSED);
 	lv_obj_set_style_outline_width(ai->app,ls,LV_STATE_FOCUSED);
 	lv_obj_add_flag(ai->app,LV_OBJ_FLAG_CLICKABLE);
+	#ifdef ENABLE_METRO
+	static const uint32_t colors[]={0x0078D4,0x008272,0x006C92,0x744DA9,0x004E8C};
+	lv_obj_set_style_radius(ai->app,0,0);
+	lv_obj_set_style_bg_opa(ai->app,LV_OPA_COVER,0);
+	lv_obj_set_style_bg_color(ai->app,lv_color_hex(colors[ga->app_num%5]),0);
+	lv_obj_set_style_bg_color(ai->app,lv_color_hex(0x005A9E),LV_STATE_PRESSED);
+#else
 	lv_obj_set_style_radius(ai->app,10,0);
+#endif
 	lv_obj_set_style_pad_all(ai->app,0,0);
 	lv_obj_add_event_cb(ai->app,click_btn,LV_EVENT_CLICKED,ai);
 	lv_obj_add_event_cb(ai->app,focused_btn,LV_EVENT_FOCUSED,ai);
 	lv_obj_update_layout(ai->app);
 	if(guiact_is_active_page(ga->screen))lv_group_add_obj(gui_grp,ai->app);
 
+#ifdef ENABLE_METRO
+	lv_obj_set_size(ai->app,lv_pct(100),lv_pct(100));
+	metro_app(ai->app,p->name,_(p->title));
+#else
 	lv_coord_t aw=lv_obj_get_width(ai->app);
 	lv_obj_t*icon_w=lv_draw_wrapper(ai->app,NULL,NULL,aw,aw);
 	lv_obj_set_style_pad_all(icon_w,ls,0);
@@ -211,6 +226,7 @@ static void add_button(struct gui_app*ga,struct gui_register*p){
 	lv_obj_set_style_pad_top(txt,gui_dpi/100,0);
 	lv_obj_set_height(ai->app,LV_SIZE_CONTENT);
 
+#endif
 	list_obj_add_new(&ga->apps,ai);
 	ga->app_num++;
 }
@@ -333,6 +349,10 @@ static int guiapp_exit(struct gui_activity*act){
 static int guiapp_resize(struct gui_activity*act){
 	struct gui_app*ga=act->data;
 	lv_coord_t x_cnt=act->w/gui_dpi*2,y_cnt=act->h/gui_dpi;
+	#ifdef ENABLE_METRO
+	x_cnt=LV_CLAMP(1,act->w/150,4);
+	y_cnt=LV_MAX(1,(act->h-60)/145);
+#endif
 	if(x_cnt==ga->col_cnt&&y_cnt==ga->row_cnt)return 0;
 	ga->col_cnt=x_cnt,ga->row_cnt=y_cnt;
 	lv_obj_align_to(ga->author,NULL,LV_ALIGN_BOTTOM_MID,0,-gui_font_size);
@@ -344,6 +364,10 @@ static int guiapp_resize(struct gui_activity*act){
 static int guiapp_draw(struct gui_activity*act){
 	struct gui_app*ga=act->data;
 	ga->screen=act->page;
+#ifdef ENABLE_METRO
+	lv_obj_set_style_bg_color(act->page,lv_color_black(),0);
+	lv_obj_set_style_bg_opa(act->page,LV_OPA_COVER,0);
+#endif
 
 	ga->bg=lv_img_create(act->page);
 	lv_obj_set_pos(ga->bg,0,0);

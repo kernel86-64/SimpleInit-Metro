@@ -70,6 +70,11 @@ static int post_main(){
 	#endif
 
 	gui_splash_set_text(true,_("Starting boot menu..."));
+	#ifdef EXYNOS_SIMPLE_INIT
+	// Switch directly from the platform logo to the first complete menu frame.
+	if(!confd_get_boolean("gui.anim",false))
+		confd_set_boolean("gui.anim",false);
+#endif
 	gui_splash_exit(true,show_bootmenu);
 	if((r=gui_main())!=0)return r;
 	return 0;

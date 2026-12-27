@@ -30,6 +30,9 @@
 #endif
 #include"str.h"
 #include"gui.h"
+#ifdef ENABLE_METRO
+#include "metro/metro.h"
+#endif
 #include"confd.h"
 #include"system.h"
 #include"logger.h"
@@ -275,6 +278,9 @@ int gui_pre_init(){
 
 	((lv_font_t*)gui_font)->fallback=symbol_font;
 	((lv_font_t*)gui_font_small)->fallback=symbol_font;
+#ifdef ENABLE_METRO
+	metro_fonts();
+#endif
 
 	#ifdef ENABLE_LUA
 	if(gui_global_lua)
@@ -399,10 +405,17 @@ int gui_screen_init(){
 	// set current fonts and themes
 	lv_theme_t*th=lv_theme_default_init(
 		lv_disp_get_default(),
+		#ifdef ENABLE_METRO
+		lv_color_hex(METRO_BLUE),
+#else
 		lv_palette_main(LV_PALETTE_BLUE),
+#endif
 		lv_palette_main(LV_PALETTE_RED),
 		gui_dark,gui_font
 	);
+	#ifdef ENABLE_METRO
+	th=metro_theme(th);
+#endif
 	lv_disp_set_theme(lv_disp_get_default(),th);
 
 	// init gui activity

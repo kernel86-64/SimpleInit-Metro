@@ -84,9 +84,33 @@ static struct initial_cfg{
 	{
 		.valid=true,
 		.cfg={
+			.mode=BOOT_EFI,
+			.ident="usb-mass-storage",
+			.desc="USB Mass Storage (microSD)",
+			.icon="@bootitem-uefi-bootitem",
+			.save=false,.replace=false,
+			.show=true,.enabled=true
+		},.args=(keyval*[]){&KV("efi_fv_guid","2a24787e-e09c-43ce-b5cf-d03066f6092f"),NULL}
+	},{
+		.valid=true,
+		.cfg={
+			.mode=BOOT_EFI,
+			.ident="uefi-shell",
+			.desc="UEFI Shell",
+			.icon="@bootitem-uefi-bootitem",
+			.save=false,.replace=false,
+			.show=true,.enabled=true
+		},.args=(keyval*[]){&KV("efi_fv_guid","7c04a583-9e3e-4f1c-ad65-e05268d0b4d1"),NULL}
+	},{
+		.valid=true,
+		.cfg={
+#ifdef EXYNOS_SIMPLE_INIT
+			.mode=BOOT_EFI,
+#else
 			.mode=BOOT_EXIT,
+#endif
 			.ident="continue",
-			.desc="Continue Boot",
+			.desc="Continue Boot (Windows 10 Mobile)",
 			.save=false,.replace=false,
 			.show=true,.enabled=true
 		},.args=NULL

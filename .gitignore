@@ -50,3 +50,5 @@ package.json
 package-lock.json
 fonts.scale
 fonts.dir
+
+!root/etc/metro.ttf
