@@ -7,5 +7,6 @@
 extern const lv_font_t *metro_heading, *metro_glyph;
 void metro_fonts(void);
 lv_theme_t *metro_theme(lv_theme_t *base);
-void metro_battery(lv_obj_t *parent);
+int metro_status_height(void);
+lv_obj_t *metro_status_bar(lv_obj_t *parent);
 void metro_app(lv_obj_t *button,const char *id,const char *title);

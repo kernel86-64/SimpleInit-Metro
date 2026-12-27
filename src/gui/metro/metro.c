@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include "metro.h"
 #include <string.h>
+#include <time.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "gui/font.h"
 #include "gui/tools.h"
 #ifdef EXYNOS_SIMPLE_INIT
@@ -64,44 +67,111 @@ lv_theme_t *metro_theme(lv_theme_t *base){
 	return &theme;
 }
 
+int metro_status_height(void){
+	return gui_h>=1000?48:32;
+}
+
+struct metro_status {
+	lv_obj_t *clock;
+	lv_timer_t *timer;
+	int percent;
+	bool plugged;
+};
+
+static void status_refresh(lv_timer_t *timer){
+	struct metro_status *s=timer->user_data;
+	time_t now=time(NULL);
+	struct tm *t=now==(time_t)-1?NULL:localtime(&now);
+	char text[8]="--:--";
+	if(t)snprintf(text,sizeof(text),"%d:%02d",t->tm_hour,t->tm_min);
+	if(strcmp(lv_label_get_text(s->clock),text)){
+		lv_label_set_text(s->clock,text);
+		// The battery follows the left edge of the variable-width clock.
+		lv_obj_invalidate(lv_obj_get_parent(s->clock));
+	}
 #ifdef EXYNOS_SIMPLE_INIT
-static void battery_refresh(lv_timer_t *timer){
-	lv_obj_t *label=timer->user_data;
+	static EFI_GUID guid=EXYNOS_CHARGER_PROTOCOL_GUID;
 	EXYNOS_CHARGER_PROTOCOL *charger;
 	EXYNOS_CHARGER_STATE state;
-	static EFI_GUID guid=EXYNOS_CHARGER_PROTOCOL_GUID;
-	if(EFI_ERROR(gBS->LocateProtocol(&guid,NULL,(VOID**)&charger))||
-	   EFI_ERROR(charger->GetState(charger,&state))||!state.Millivolts){
-		lv_obj_set_hidden(label,true);
-		return;
+	int percent=-1;
+	bool plugged=false;
+	if(!EFI_ERROR(gBS->LocateProtocol(&guid,NULL,(VOID**)&charger))&&
+	   !EFI_ERROR(charger->GetState(charger,&state))&&state.Millivolts){
+		percent=LV_MIN(state.Percent,100);
+		plugged=state.UsbType!=0||state.Charging;
 	}
-	unsigned pct=state.Percent;
-	const char *icon=pct<10?LV_SYMBOL_BATTERY_EMPTY:pct<30?LV_SYMBOL_BATTERY_1:
-		pct<60?LV_SYMBOL_BATTERY_2:pct<85?LV_SYMBOL_BATTERY_3:LV_SYMBOL_BATTERY_FULL;
-	lv_label_set_text_fmt(label,"%u%%  %s%s",pct,icon,state.Charging?"  \uf0e7":"");
-	lv_obj_set_hidden(label,false);
+	if(s->percent!=percent||s->plugged!=plugged){
+		s->percent=percent;
+		s->plugged=plugged;
+		lv_obj_invalidate(lv_obj_get_parent(s->clock));
+	}
+#endif
 }
 
-static void battery_delete(lv_event_t *event){
-	lv_timer_del(lv_event_get_user_data(event));
+static void status_delete(lv_event_t *event){
+	struct metro_status *s=lv_event_get_user_data(event);
+	if(s->timer)lv_timer_del(s->timer);
+	free(s);
 }
-#endif
 
-void metro_battery(lv_obj_t *parent){
-#ifdef EXYNOS_SIMPLE_INIT
-	lv_obj_t *label=lv_label_create(parent);
-	lv_obj_add_flag(label,LV_OBJ_FLAG_FLOATING);
-	lv_obj_set_style_text_font(label,gui_font_small,0);
-	lv_obj_align(label,LV_ALIGN_TOP_RIGHT,0,0);
-	lv_obj_set_hidden(label,true);
-	lv_timer_t *poll=lv_timer_create(battery_refresh,2000,label);
-	if(poll){
-		lv_obj_add_event_cb(label,battery_delete,LV_EVENT_DELETE,poll);
-		battery_refresh(poll);
+// Battery and plug in a 32-pixel coordinate system, scaled for the N7000.
+static void status_draw(lv_event_t *event){
+	struct metro_status *s=lv_event_get_user_data(event);
+	lv_draw_ctx_t *ctx=lv_event_get_draw_ctx(event);
+	lv_area_t clock;
+	lv_obj_get_coords(s->clock,&clock);
+	int h=metro_status_height();
+	int x=clock.x1-44*h/32,y=(clock.y1+clock.y2+1)/2-6*h/32;
+	lv_draw_rect_dsc_t ink;
+	lv_draw_rect_dsc_init(&ink);
+	ink.bg_color=lv_color_hex(0xE2F1F4);
+	ink.bg_opa=LV_OPA_COVER;
+#define RECT(a,b,w,k) do { \
+	lv_area_t area={x+(a)*h/32,y+(b)*h/32,x+((a)+(w))*h/32-1,y+((b)+(k))*h/32-1}; \
+	lv_draw_rect(ctx,&ink,&area); \
+} while(0)
+	RECT(0,0,24,1);
+	RECT(0,11,24,1);
+	RECT(0,1,1,10);
+	RECT(23,1,1,10);
+	RECT(24,3,2,6);
+	if(s->percent<0){RECT(9,5,6,2);}
+	else if(s->percent){RECT(2,2,LV_MAX(1,(s->percent+2)/5),8);}
+	if(s->plugged){
+		RECT(-6,-2,1,4);
+		RECT(-3,-2,1,4);
+		RECT(-7,1,6,3);
+		RECT(-6,4,4,1);
+		RECT(-5,5,2,5);
+		RECT(-4,9,5,1);
 	}
-#else
-	(void)parent;
-#endif
+#undef RECT
+}
+
+lv_obj_t *metro_status_bar(lv_obj_t *parent){
+	lv_obj_t *bar=lv_obj_create(parent);
+	lv_obj_remove_style_all(bar);
+	lv_obj_clear_flag(bar,LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_add_flag(bar,LV_OBJ_FLAG_FLOATING);
+	lv_obj_set_size(bar,gui_w,metro_status_height());
+	lv_obj_align(bar,LV_ALIGN_TOP_MID,0,0);
+	lv_obj_set_style_bg_opa(bar,LV_OPA_COVER,0);
+	lv_obj_set_style_bg_color(bar,lv_color_hex(0x00080C),0);
+	lv_obj_set_style_bg_grad_color(bar,lv_color_hex(0x005466),0);
+	lv_obj_set_style_bg_grad_dir(bar,LV_GRAD_DIR_HOR,0);
+	struct metro_status *s=calloc(1,sizeof(*s));
+	if(!s)return bar;
+	s->percent=-1;
+	s->clock=lv_label_create(bar);
+	lv_obj_set_style_text_font(s->clock,gui_font_small,0);
+	lv_obj_set_style_text_color(s->clock,lv_color_hex(0xE2F1F4),0);
+	lv_label_set_text(s->clock,"--:--");
+	lv_obj_align(s->clock,LV_ALIGN_RIGHT_MID,-metro_status_height()/2,0);
+	lv_obj_add_event_cb(bar,status_draw,LV_EVENT_DRAW_MAIN,s);
+	lv_obj_add_event_cb(bar,status_delete,LV_EVENT_DELETE,s);
+	s->timer=lv_timer_create(status_refresh,2000,s);
+	if(s->timer)status_refresh(s->timer);
+	return bar;
 }
 
 void metro_app(lv_obj_t *button,const char *id,const char *title){

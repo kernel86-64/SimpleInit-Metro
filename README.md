@@ -9,8 +9,15 @@ the Exynos4 port and retains the original project history and license.
 The white frame follows keyboard focus. The check mark identifies the
 selected boot entry. Select a tile, then activate the bottom button. Moving
 focus cancels the countdown. Power and Boot options open submenus.
-The UEFI menu reads battery charge only when the Exynos charger protocol
-is present. Screenshots are from QEMU without that hardware.
+
+Boot menu and Apps share a status bar. The clock uses firmware time.
+Exynos currently uses VirtualRealTimeClockLib, which falls back to the
+firmware build time when the RTC epoch is unset. The battery fill comes
+from the Exynos charger protocol. A plug marks external power. A dash
+means that no battery reading is available, as in stock QEMU.
+
+The [charging preview](docs/metro/charging.png) uses a simulated 85%
+battery in a separate QEMU test build.
 
 ## Windows boot entries
 

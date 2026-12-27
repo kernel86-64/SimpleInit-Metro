@@ -42,6 +42,7 @@ static struct{
 	{ false,NULL,NULL,NULL}
 };
 
+#ifndef ENABLE_METRO
 static void sysbar_thread(struct sysbar*b){
 	#ifndef ENABLE_UEFI
 	int bats[64];
@@ -83,6 +84,8 @@ static void sysbar_thread_cb(lv_timer_t*a){
 	}
 	sysbar_thread((struct sysbar*)a->user_data);
 }
+
+#endif
 
 static void set_bar_style(lv_obj_t*obj,uint8_t part){
 	lv_obj_set_style_bg_color(
@@ -365,6 +368,10 @@ static void sysbar_draw_bottom(){
 }
 
 static void sysbar_draw_top(){
+#ifdef ENABLE_METRO
+	sysbar.top.bar=metro_status_bar(sysbar.screen);
+	lv_obj_add_event_cb(sysbar.top.bar,show_bar,LV_EVENT_ALL,NULL);
+#else
 	int x=gui_dpi/8;
 	sysbar.top.bar=lv_obj_create(sysbar.screen);
 	lv_obj_set_style_radius(sysbar.top.bar,0,0);
@@ -375,12 +382,6 @@ static void sysbar_draw_top(){
 	lv_obj_set_size(sysbar.top.bar,gui_w,sysbar.size);
 	lv_obj_align(sysbar.top.bar,LV_ALIGN_TOP_MID,0,0);
 	set_bar_style(sysbar.top.bar,LV_PART_MAIN);
-#ifdef ENABLE_METRO
-	lv_obj_set_style_bg_color(sysbar.top.bar,lv_color_black(),0);
-	lv_obj_set_style_pad_right(sysbar.top.bar,x,0);
-	metro_battery(sysbar.top.bar);
-#endif
-
 	sysbar.top.content.time=lv_label_create(sysbar.top.bar);
 	lv_label_set_text(sysbar.top.content.time,"00:00");
 	lv_obj_align(sysbar.top.content.time,LV_ALIGN_LEFT_MID,x,0);
@@ -399,23 +400,34 @@ static void sysbar_draw_top(){
 		-(gui_font_size/2),0
 	);
 	#endif
+#endif
+}
+
+static int top_height(void){
+#ifdef ENABLE_METRO
+	return metro_status_height();
+#else
+	return sysbar.size;
+#endif
 }
 
 int sysbar_draw(lv_obj_t*scr){
 	sysbar.screen=scr;
 	sysbar.size=gui_font_size+(gui_dpi/10);
-	gui_sh=gui_h-(sysbar.size*2);
+	gui_sh=gui_h-sysbar.size-top_height();
 	sysbar.content=lv_obj_create(scr);
 	lv_obj_set_scroll_dir(sysbar.content,LV_DIR_NONE);
 	lv_obj_set_style_radius(sysbar.content,0,0);
 	lv_obj_set_style_pad_all(sysbar.content,0,0);
 	lv_obj_set_style_border_width(sysbar.content,0,0);
 	lv_obj_set_size(sysbar.content,gui_sw,gui_sh);
-	lv_obj_set_pos(sysbar.content,0,sysbar.size);
+	lv_obj_set_pos(sysbar.content,0,top_height());
 
 	sysbar_draw_top();
 	sysbar_draw_bottom();
+#ifndef ENABLE_METRO
 	sysbar_thread(&sysbar);
+#endif
 
 	lv_coord_t bs=gui_font_size*3;
 	lv_coord_t bm=gui_font_size*4;
@@ -470,7 +482,9 @@ int sysbar_draw(lv_obj_t*scr){
 	ctrl_pad_draw();
 	snackbar_draw(sysbar.screen,sysbar.size,sysbar.size/2*3);
 
+#ifndef ENABLE_METRO
 	lv_timer_create(sysbar_thread_cb,5000,&sysbar);
+#endif
 	return 0;
 }
 
@@ -480,10 +494,10 @@ void sysbar_set_full_screen(bool fs){
 	lv_obj_set_hidden(sysbar.bar_btn,!fs);
 	lv_obj_set_hidden(sysbar.top.bar,fs);
 	lv_obj_set_hidden(sysbar.bottom.bar,fs);
-	lv_obj_set_pos(sysbar.content,0,fs?0:sysbar.size);
+	lv_obj_set_pos(sysbar.content,0,fs?0:top_height());
 	if(fs)lv_group_add_obj(gui_grp,sysbar.bar_btn);
 	else lv_group_remove_obj(sysbar.bar_btn);
-	gui_sh=gui_h-(fs?0:sysbar.size*2);
+	gui_sh=gui_h-(fs?0:sysbar.size+top_height());
 	lv_obj_set_size(sysbar.content,gui_sw,gui_sh);
 	struct gui_activity*act=guiact_get_last();
 	if(act){

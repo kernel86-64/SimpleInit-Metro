@@ -484,7 +484,10 @@ int bootmenu_draw(){
 	lv_obj_set_style_text_font(bm->title,metro_heading,0);
 	lv_obj_set_style_text_align(bm->title,LV_TEXT_ALIGN_LEFT,0);
 	lv_obj_set_style_pad_all(bm->title,0,0);
-	metro_battery(bm->scr);
+	int top=metro_status_height()+gap;
+	lv_obj_set_style_pad_top(bm->scr,top,0);
+	lv_obj_t *status=metro_status_bar(bm->scr);
+	lv_obj_align(status,LV_ALIGN_TOP_MID,0,-top);
 #endif
 
 	bm->page=lv_obj_create(bm->scr);
